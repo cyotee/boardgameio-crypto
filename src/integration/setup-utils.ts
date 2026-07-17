@@ -56,3 +56,13 @@ export function deterministicShuffle<T>(arr: T[], seedHex: string): T[] {
 
   return out;
 }
+
+/**
+ * Extract a logical move count from boardgame.io ctx for determinism.
+ * Falls back gracefully.
+ */
+export function getLogicalMoveCount(ctx: any): number {
+  if (ctx && typeof ctx.numMoves === 'number') return ctx.numMoves;
+  if (ctx && typeof ctx.turn === 'number') return ctx.turn;
+  return 0;
+}

@@ -1,4 +1,5 @@
-// Minimal synchronous SHA-256 for deterministic game-logic operations.
+// Minimal synchronous SHA-256 for game-logic verification.
+// This avoids SubtleCrypto (async) so we can verify in boardgame.io moves.
 
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
@@ -50,7 +51,28 @@ function toHex(bytes: Uint8Array): string {
   return out;
 }
 
-function sha256(data: Uint8Array): Uint8Array {
+function fromHex(hex: string): Uint8Array {
+  if (hex.length % 2 !== 0) throw new Error("Invalid hex length");
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+export function utf8Bytes(input: string): Uint8Array {
+  return new TextEncoder().encode(input);
+}
+
+export function concatBytes(a: Uint8Array, b: Uint8Array): Uint8Array {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a, 0);
+  out.set(b, a.length);
+  return out;
+}
+
+export function sha256(data: Uint8Array): Uint8Array {
+  // Initial hash values
   let h0 = 0x6a09e667;
   let h1 = 0xbb67ae85;
   let h2 = 0x3c6ef372;
@@ -60,6 +82,7 @@ function sha256(data: Uint8Array): Uint8Array {
   let h6 = 0x1f83d9ab;
   let h7 = 0x5be0cd19;
 
+  // Pre-processing (padding)
   const bitLenHi = Math.floor((data.length * 8) / 0x100000000);
   const bitLenLo = (data.length * 8) >>> 0;
 
@@ -72,6 +95,7 @@ function sha256(data: Uint8Array): Uint8Array {
 
   const padded = new Uint8Array(paddedLen + 8);
   padded.set(withOne);
+  // length in bits as 64-bit big-endian
   padded[paddedLen + 0] = (bitLenHi >>> 24) & 0xff;
   padded[paddedLen + 1] = (bitLenHi >>> 16) & 0xff;
   padded[paddedLen + 2] = (bitLenHi >>> 8) & 0xff;
@@ -84,6 +108,7 @@ function sha256(data: Uint8Array): Uint8Array {
   const w = new Uint32Array(64);
 
   for (let offset = 0; offset < padded.length; offset += 64) {
+    // first 16 words
     for (let i = 0; i < 16; i++) {
       const j = offset + i * 4;
       w[i] =
@@ -93,7 +118,7 @@ function sha256(data: Uint8Array): Uint8Array {
           padded[j + 3]) >>>
         0;
     }
-
+    // extend to 64
     for (let i = 16; i < 64; i++) {
       w[i] =
         (smallSigma1(w[i - 2]) +
@@ -103,6 +128,7 @@ function sha256(data: Uint8Array): Uint8Array {
         0;
     }
 
+    // working variables
     let a = h0;
     let b = h1;
     let c = h2;
@@ -149,4 +175,12 @@ function sha256(data: Uint8Array): Uint8Array {
 
 export function sha256Hex(data: Uint8Array): string {
   return toHex(sha256(data));
+}
+
+export function bytesToHex(bytes: Uint8Array): string {
+  return toHex(bytes);
+}
+
+export function hexToBytes(hex: string): Uint8Array {
+  return fromHex(hex.toLowerCase());
 }

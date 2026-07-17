@@ -1,10 +1,21 @@
-// Plugin entrypoint placeholder until boardgame.io crypto plugin code is migrated.
-export interface BoardgameioCryptoPluginOptions {
-  enabled?: boolean;
-}
+/**
+ * Crypto Plugin Module
+ *
+ * boardgame.io plugin for cryptographic fair play.
+ */
 
-export function createBoardgameioCryptoPlugin(
-  options: BoardgameioCryptoPluginOptions = {},
-): BoardgameioCryptoPluginOptions {
-  return { enabled: options.enabled ?? true };
-}
+export {
+  CryptoPlugin,
+  createPlayerCryptoContext,
+  generateStandard52CardIds,
+} from './crypto-plugin';
+
+export type {
+  CryptoPluginApi,
+  CryptoPluginGameState,
+  CryptoPluginState,
+  CryptoPlayerContext,
+  SerializedCommitment,
+  SerializedShuffleProof,
+  ZoneId,
+} from './crypto-plugin';
